@@ -1,0 +1,41 @@
+# Secrets and credentials (never commit!)
+**/secrets.h
+.env
+.env.*
+!.env.example
+
+# Arduino / ESP32 build artifacts
+build/
+*.bin
+*.elf
+*.map
+*.hex
+
+# Web dashboard dependencies & build output
+node_modules/
+dist/
+.vite/
+.firebase/
+*.tsbuildinfo
+
+# Python / tooling caches
+__pycache__/
+*.pyc
+
+# Logs, temp & Word lock files
+*.log
+*.tmp
+*.bak
+~$*
+
+# Non-code docs, reports & agent notes
+*.docx
+*.pdf
+AGENTS.MD
+CONTEXT.md
+PROGRESS.md
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EchoRoom — Live Hardware Monitor</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161920;
+      --panel-alt: #1c2029;
+      --border: #272c38;
+      --text: #e6e9ef;
+      --muted: #8b93a6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --accent: #38bdf8;
+      --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      padding: 24px;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.danger { background: var(--danger); }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 168px;
+    }
+
+    .card.alert-border {
+      border-color: var(--danger);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.ok { color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }
+    .badge.warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
+    .badge.danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.45); }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 2.05rem;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      margin: 2px 0 6px;
+    }
+
+    .metric-unit {
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    .metric-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-bottom: 10px;
+    }
+
+    svg.spark {
+      width: 100%;
+      height: 38px;
+      display: block;
+      overflow: visible;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--panel-alt);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .intel-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .intel-item .label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .intel-item .val {
+      font-family: var(--mono);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .intel-item .hint {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .log-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    pre#serial-log {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: #b7c0d4;
+      background: #0b0d11;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      height: 175px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    button.btn {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    button.btn:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>EchoRoom Hardware Monitor</h1>
+      <span class="sub" id="port-label">/dev/ttyUSB0</span>
+    </div>
+    <div class="status-row">
+      <div class="pill">
+        <span class="dot" id="conn-dot"></span>
+        <span id="conn-text">Connecting...</span>
+      </div>
+      <div class="pill" id="uptime-pill">Uptime: --</div>
+      <div class="pill" id="last-seen-pill">Last packet: --</div>
+      <button class="btn" id="webserial-btn" style="display:none">Open USB Direct</button>
+    </div>
+  </header>
+
+  <!-- 4 Core Sensors -->
+  <section class="grid-4">
+    <div class="card" id="card-temp">
+      <div>
+        <div class="card-head">
+          <span class="card-title">Temperature (DHT22 · G4)</span>
+          <span class="badge" id="badge-temp">--</span>
+        </div>
+        <div class="metric-val"><span id="val-temp">--</span><span class="metric-unit">°C</span></div>
+        <div class="metric-meta" id="meta-temp">Alarm set ≥ 35.0 °C (clear ≤ 33.0 °C)</div>
+      </div>
+      <svg class="spark" id="spark-temp" viewBox="0 0 200 38" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card" id="card-hum">
+      <div>
+        <div class="card-head">
+          <span class="card-title">Humidity (DHT22 · G4)</span>
+          <span class="badge" id="badge-hum">--</span>
+        </div>
+        <div class="metric-val"><span id="val-hum">--</span><span class="metric-unit">%RH</span></div>
+        <div class="metric-meta" id="meta-hum">Comfort target: 40–60 %RH</div>
+      </div>
+      <svg class="spark" id="spark-hum" viewBox="0 0 200 38" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card" id="card-lux">
+      <div>
+        <div class="card-head">
+          <span class="card-title">Light (GY-302 BH1750 · 0x23)</span>
+          <span class="badge" id="badge-lux">--</span>
+        </div>
+        <div class="metric-val"><span id="val-lux">--</span><span class="metric-unit">lux</span></div>
+        <div class="metric-meta" id="meta-lux">Empty-room lamp threshold: &gt; 50 lux</div>
+      </div>
+      <svg class="spark" id="spark-lux" viewBox="0 0 200 38" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card" id="card-aq">
+      <div>
+        <div class="card-head">
+          <span class="card-title">Gas / Air Index (MQ-135 · G32)</span>
+          <span class="badge" id="badge-aq">--</span>
+        </div>
+        <div class="metric-val"><span id="val-aq">--</span><span class="metric-unit" id="unit-aq">idx</span></div>
+        <div class="metric-meta" id="meta-aq">Pin: -- V | AO: -- V | Base: -- V</div>
+        <div class="progress-track" id="aq-progress-wrap" style="display:none">
+          <div class="progress-fill" id="aq-progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+      <svg class="spark" id="spark-aq" viewBox="0 0 200 38" preserveAspectRatio="none"></svg>
+    </div>
+  </section>
+
+  <!-- PIR & Multi-Sensor Inference -->
+  <section class="intel-bar">
+    <div class="intel-item">
+      <div class="label">PIR Motion Pin (HC-SR501 · G13)</div>
+      <div class="val" id="val-pir">--</div>
+      <div class="hint" id="hint-pir">Updates within ~100 ms on motion edge</div>
+    </div>
+    <div class="intel-item">
+      <div class="label">Room Occupancy State</div>
+      <div class="val" id="val-occ">--</div>
+      <div class="hint" id="hint-occ">Adaptive timeout: -- s</div>
+    </div>
+    <div class="intel-item">
+      <div class="label">Wasted Light Check (light_on_empty)</div>
+      <div class="val" id="val-light-empty">--</div>
+      <div class="hint" id="hint-light-empty">Empty &gt; 300 s while lux &gt; 50</div>
+    </div>
+    <div class="intel-item">
+      <div class="label">Comfort &amp; System Buffer</div>
+      <div class="val" id="val-comfort">--</div>
+      <div class="hint" id="hint-buf">Offline ring buffer: 0 / 120</div>
+    </div>
+  </section>
+
+  <section class="log-box">
+    <div class="log-head">
+      <span>Live ESP32 Serial Stream (115200 baud)</span>
+      <span>Refreshes every 5 s (0.1 s on PIR motion)</span>
+    </div>
+    <pre id="serial-log">Waiting for ESP32 serial data...</pre>
+  </section>
+
+  <script>
+    const MAX_POINTS = 36;
+    const history = { temp: [], hum: [], lux: [], aq: [] };
+    let lastPacketMs = 0;
+
+    const el = (id) => document.getElementById(id);
+
+    function pushPoint(arr, val) {
+      if (typeof val !== "number" || Number.isNaN(val)) return;
+      arr.push(val);
+      if (arr.length > MAX_POINTS) arr.shift();
+    }
+
+    function drawSpark(svgId, arr, color) {
+      const svg = el(svgId);
+      if (!svg || arr.length < 2) return;
+      let min = Math.min(...arr);
+      let max = Math.max(...arr);
+      if (max - min < 0.2) { min -= 0.1; max += 0.1; }
+      const pts = arr.map((v, i) => {
+        const x = (i / (arr.length - 1)) * 200;
+        const y = 34 - ((v - min) / (max - min)) * 30;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
+    }
+
+    function formatDuration(sec) {
+      if (sec == null) return "--";
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    function appendLog(line) {
+      const pre = el("serial-log");
+      if (pre.textContent.startsWith("Waiting for")) pre.textContent = "";
+      const lines = pre.textContent ? pre.textContent.split("\n") : [];
+      lines.push(line);
+      if (lines.length > 60) lines.splice(0, lines.length - 60);
+      pre.textContent = lines.join("\n");
+      pre.scrollTop = pre.scrollHeight;
+    }
+
+    function setConnection(ok, label) {
+      el("conn-dot").className = "dot " + (ok ? "ok" : "danger");
+      el("conn-text").textContent = ok ? "LIVE STREAM" : (label || "DISCONNECTED");
+    }
+
+    function renderSensor(d) {
+      lastPacketMs = Date.now();
+      el("uptime-pill").textContent = `Uptime: ${formatDuration(d.uptime_s)}`;
+
+      // 1. Temperature
+      if (d.temp != null) {
+        el("val-temp").textContent = Number(d.temp).toFixed(1);
+        pushPoint(history.temp, Number(d.temp));
+        drawSpark("spark-temp", history.temp, d.temp_alarm ? "#ef4444" : "#38bdf8");
+      } else {
+        el("val-temp").textContent = "--";
+      }
+      el("card-temp").className = d.temp_alarm ? "card alert-border" : "card";
+      el("badge-temp").className = "badge " + (d.temp_alarm ? "danger" : "ok");
+      el("badge-temp").textContent = d.temp_alarm ? "HIGH ALARM" : "NORMAL";
+
+      // 2. Humidity
+      if (d.hum != null) {
+        el("val-hum").textContent = Number(d.hum).toFixed(1);
+        pushPoint(history.hum, Number(d.hum));
+        drawSpark("spark-hum", history.hum, "#38bdf8");
+        const humOk = d.hum >= 40 && d.hum <= 60;
+        el("badge-hum").className = "badge " + (humOk ? "ok" : "warn");
+        el("badge-hum").textContent = humOk ? "OPTIMAL" : (d.hum > 60 ? "HUMID" : "DRY");
+      }
+
+      // 3. Light (Lux)
+      if (d.lux != null) {
+        el("val-lux").textContent = Number(d.lux).toFixed(0);
+        pushPoint(history.lux, Number(d.lux));
+        drawSpark("spark-lux", history.lux, "#f59e0b");
+        let lvl = "BRIGHT";
+        if (d.lux < 5) lvl = "DARK";
+        else if (d.lux < 50) lvl = "DIM";
+        else if (d.lux < 300) lvl = "INDOOR";
+        el("badge-lux").className = "badge ok";
+        el("badge-lux").textContent = lvl;
+      }
+
+      // 4. Air Quality / MQ-135
+      el("meta-aq").textContent = `Pin: ${Number(d.mq_pin_v).toFixed(2)}V | AO: ${Number(d.mq_ao_v).toFixed(2)}V | Base: ${Number(d.mq_base_v).toFixed(2)}V`;
+      if (!d.aq_ready) {
+        el("val-aq").textContent = `${d.aq_warmup_s}s`;
+        el("unit-aq").textContent = "warm-up";
+        el("badge-aq").className = "badge warn";
+        el("badge-aq").textContent = "HEATING";
+        el("aq-progress-wrap").style.display = "block";
+        const pct = Math.max(0, Math.min(100, ((180 - d.aq_warmup_s) / 180) * 100));
+        el("aq-progress-fill").style.width = `${pct.toFixed(0)}%`;
+        pushPoint(history.aq, Number(d.mq_ao_v));
+        drawSpark("spark-aq", history.aq, "#f59e0b");
+      } else {
+        el("aq-progress-wrap").style.display = "none";
+        el("val-aq").textContent = Number(d.aq_index).toFixed(2);
+        el("unit-aq").textContent = "x base";
+        el("card-aq").className = d.aq_alarm ? "card alert-border" : "card";
+        el("badge-aq").className = "badge " + (d.aq_alarm ? "danger" : "ok");
+        el("badge-aq").textContent = d.aq_alarm ? "GAS ALARM" : "CLEAN";
+        pushPoint(history.aq, Number(d.aq_index));
+        drawSpark("spark-aq", history.aq, d.aq_alarm ? "#ef4444" : "#22c55e");
+      }
+
+      // 5. PIR & Room Intelligence
+      if (d.pir_warmup_s > 0) {
+        el("val-pir").textContent = `WARMING UP (${d.pir_warmup_s}s)`;
+        el("val-pir").style.color = "#f59e0b";
+      } else {
+        el("val-pir").textContent = d.pir_raw ? "MOTION HIGH (ACTIVE)" : "LOW (IDLE)";
+        el("val-pir").style.color = d.pir_raw ? "#22c55e" : "#8b93a6";
+      }
+
+      el("val-occ").textContent = d.occupied ? "OCCUPIED" : "EMPTY";
+      el("val-occ").style.color = d.occupied ? "#22c55e" : "#8b93a6";
+      el("hint-occ").textContent = d.occupied
+        ? `Timeout: ${d.timeout_s}s | Motions (30m): ${d.motions_30m}`
+        : `Empty for ${formatDuration(d.empty_s)} | Timeout: ${d.timeout_s}s`;
+
+      el("val-light-empty").textContent = d.light_on_empty ? "LAMP LEFT ON!" : "OK (No Waste)";
+      el("val-light-empty").style.color = d.light_on_empty ? "#f59e0b" : "#22c55e";
+
+      const comfy = (d.temp != null && d.hum != null && d.temp >= 23 && d.temp <= 27 && d.hum >= 40 && d.hum <= 60);
+      el("val-comfort").textContent = comfy ? "COMFORTABLE" : "OUTSIDE 23-27°C / 40-60%";
+      el("val-comfort").style.color = comfy ? "#22c55e" : "#f59e0b";
+      el("hint-buf").textContent = `Offline buffer: ${d.buf_count} / 120 | WiFi: ${d.wifi ? d.rssi + " dBm" : "local mode"}`;
+    }
+
+    setInterval(() => {
+      if (!lastPacketMs) return;
+      const ago = Math.round((Date.now() - lastPacketMs) / 1000);
+      el("last-seen-pill").textContent = `Last packet: ${ago}s ago`;
+    }, 1000);
+
+    // Connect to local Python SSE server if served over HTTP, else offer Web Serial
+    if (location.protocol.startsWith("http")) {
+      let es = null;
+      const connectSSE = () => {
+      es = new EventSource("/events");
+      es.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "init") {
+          el("port-label").textContent = msg.state.port;
+          setConnection(msg.state.connected);
+          (msg.state.recent_logs || []).forEach(appendLog);
+          if (msg.state.data) renderSensor(msg.state.data);
+        } else if (msg.type === "status") {
+          setConnection(msg.connected);
+        } else if (msg.type === "sensor") {
+          setConnection(true);
+          renderSensor(msg.data);
+        } else if (msg.type === "log") {
+          appendLog(msg.line);
+        }
+      };
+      es.onerror = () => {
+        setConnection(false, "SERVER RECONNECTING");
+        // Browsers permanently close an EventSource if a reconnect attempt is
+        // refused (e.g. server restarted), so recreate it manually.
+        if (es.readyState === EventSource.CLOSED) {
+          es.close();
+          setTimeout(connectSSE, 2000);
+        }
+      };
+      };
+      connectSSE();
+      // Watchdog: if no packet for 20 s, force a fresh connection.
+      let lastReconnectMs = Date.now();
+      setInterval(() => {
+        const now = Date.now();
+        if (lastPacketMs && now - lastPacketMs > 20000 && now - lastReconnectMs > 20000) {
+          es.close();
+          connectSSE();
+          lastReconnectMs = now;
+        }
+      }, 5000);
+    } else if ("serial" in navigator) {
+      setConnection(false, "CLICK OPEN USB");
+      const btn = el("webserial-btn");
+      btn.style.display = "inline-block";
+      btn.onclick = async () => {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        setConnection(true);
+        btn.style.display = "none";
+        const decoder = new TextDecoderStream();
+        port.readable.pipeTo(decoder.writable);
+        const reader = decoder.readable.getReader();
+        let buf = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += value;
+          while (buf.includes("\n")) {
+            const idx = buf.indexOf("\n");
+            const line = buf.slice(0, idx).trim();
+            buf = buf.slice(idx + 1);
+            if (line.startsWith("[LIVE_JSON] ")) {
+              try { renderSensor(JSON.parse(line.slice(12))); } catch {}
+            } else if (line) {
+              appendLog(line);
+            }
+          }
+        }
+      };
+    } else {
+      setConnection(false, "RUN python3 tools/live_monitor.py");
+    }
+  </script>
+</body>
+</html>
