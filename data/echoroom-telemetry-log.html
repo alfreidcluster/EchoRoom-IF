@@ -132,6 +132,25 @@
     font-size: 11.5px;
     color: var(--text-primary);
   }
+  .snapshot-badge {
+    background: var(--peach-bg);
+    color: var(--peach-fg);
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .snapshot-badge .snapshot-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+    flex-shrink: 0;
+  }
   .header-actions {
     display: flex;
     align-items: center;
@@ -746,7 +765,7 @@
       </div>
       <div>
         <h1 id="headerTitle">EchoRoom telemetry log</h1>
-        <div class="subtitle" id="headerSubtitle">Source: <code>echoroom-if-default-rtdb-readings-export.json</code> &middot; Timestamps in <strong>WIB (UTC+7)</strong></div>
+        <div class="subtitle" id="headerSubtitle"><span class="snapshot-badge"><span class="snapshot-dot" aria-hidden="true"></span>Static snapshot &middot; Latest data: 2026-12-03 03:08:36 WIB</span> <code>echoroom-if-default-rtdb-readings-export.json</code></div>
       </div>
     </div>
     <div class="header-actions">
@@ -895,7 +914,7 @@ const I18N = {
   en: {
     docTitle: 'EchoRoom telemetry log',
     headerTitle: 'EchoRoom telemetry log',
-    headerSubtitle: 'Source: <code>echoroom-if-default-rtdb-readings-export.json</code> &middot; Timestamps in <strong>WIB (UTC+7)</strong>',
+    headerSubtitle: (latest, file) => `<span class="snapshot-badge"><span class="snapshot-dot" aria-hidden="true"></span>Static snapshot &middot; Latest data: ${latest}</span> <code>${file}</code>`,
     loadJson: 'Load JSON',
     exportCsv: 'Export CSV',
     timeFilterTitle: 'Time Range',
@@ -971,7 +990,7 @@ const I18N = {
   id: {
     docTitle: 'Log telemetri EchoRoom',
     headerTitle: 'Log telemetri EchoRoom',
-    headerSubtitle: 'Sumber: <code>echoroom-if-default-rtdb-readings-export.json</code> &middot; Timestamp dalam <strong>WIB (UTC+7)</strong>',
+    headerSubtitle: (latest, file) => `<span class="snapshot-badge"><span class="snapshot-dot" aria-hidden="true"></span>Arsip statis &middot; Data terakhir: ${latest}</span> <code>${file}</code>`,
     loadJson: 'Muat JSON',
     exportCsv: 'Ekspor CSV',
     timeFilterTitle: 'Rentang Waktu',
@@ -1088,6 +1107,16 @@ let RECORDS = [];
 let SYNCED_SORTED = [];
 let fromTs = null;
 let toTs = null;
+let currentFileName = 'echoroom-if-default-rtdb-readings-export.json';
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function renderHeaderSubtitle() {
+  const latestStr = SYNCED_SORTED.length ? fmtWib(SYNCED_SORTED[SYNCED_SORTED.length - 1].ts) : '—';
+  document.getElementById('headerSubtitle').innerHTML = t().headerSubtitle(latestStr, escapeHtml(currentFileName));
+}
 
 function normalizeRecords(input) {
   const arr = Array.isArray(input)
@@ -1124,6 +1153,7 @@ function loadDataset(input, shouldRender = false) {
   }
   if (shouldRender) {
     currentPage = 1;
+    renderHeaderSubtitle();
     renderSummary();
     renderFilterPills();
     renderTable();
@@ -1758,7 +1788,7 @@ function setLanguage(lang) {
   document.querySelectorAll('#langToggle .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
 
   document.getElementById('headerTitle').textContent = L.headerTitle;
-  document.getElementById('headerSubtitle').innerHTML = L.headerSubtitle;
+  renderHeaderSubtitle();
   document.getElementById('loadJsonText').textContent = L.loadJson;
   document.getElementById('exportCsvText').textContent = L.exportCsv;
   document.getElementById('timeFilterTitle').textContent = L.timeFilterTitle;
@@ -1895,6 +1925,7 @@ document.getElementById('jsonFileInput').addEventListener('change', async e => {
   try {
     const text = await file.text();
     const parsed = JSON.parse(text);
+    currentFileName = file.name;
     loadDataset(parsed, true);
   } catch (err) {
     alert('Invalid JSON file: ' + err.message);

@@ -147,8 +147,8 @@ export function TrendChart({
               y={toY(band.max)}
               width={plotW}
               height={Math.max(0, toY(band.min) - toY(band.max))}
-              fill="#16a34a"
-              fillOpacity={0.09}
+              fill="#16A377"
+              fillOpacity={0.10}
             />
           )}
 
@@ -158,7 +158,7 @@ export function TrendChart({
               y1={toY(threshold.value)}
               x2={ML + plotW}
               y2={toY(threshold.value)}
-              stroke="#dc2626"
+              stroke="#DC2626"
               strokeDasharray="4 4"
               strokeWidth={1.2}
             />
@@ -184,7 +184,7 @@ export function TrendChart({
                 y1={MT}
                 x2={toX(hovered.ts)}
                 y2={MT + plotH}
-                stroke="#64748b"
+                stroke="#0F6B50"
                 strokeDasharray="3 3"
                 strokeWidth={1}
               />

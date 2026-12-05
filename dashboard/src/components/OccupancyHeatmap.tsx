@@ -4,12 +4,12 @@ import type { HeatmapCell } from '../types.ts';
 const DAY_LABELS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 function cellColor(pct: number | null): string {
-  if (pct === null) return '#f1f5f9';
-  if (pct === 0) return '#e2e8f0';
-  if (pct < 25) return '#bfdbfe';
-  if (pct < 50) return '#60a5fa';
-  if (pct < 75) return '#2563eb';
-  return '#1e40af';
+  if (pct === null) return '#F1F5F3';
+  if (pct === 0) return '#E6EFEA';
+  if (pct < 25) return '#A7F3D0';
+  if (pct < 50) return '#34D399';
+  if (pct < 75) return '#0F6B50';
+  return '#0B4F3B';
 }
 
 export function OccupancyHeatmap({ grid }: { grid: HeatmapCell[][] }) {
@@ -24,11 +24,11 @@ export function OccupancyHeatmap({ grid }: { grid: HeatmapCell[][] }) {
         </div>
         <div className="heatmap-legend">
           <span className="muted small">Kosong</span>
-          <span className="swatch" style={{ background: '#e2e8f0' }} />
-          <span className="swatch" style={{ background: '#bfdbfe' }} />
-          <span className="swatch" style={{ background: '#60a5fa' }} />
-          <span className="swatch" style={{ background: '#2563eb' }} />
-          <span className="swatch" style={{ background: '#1e40af' }} />
+          <span className="swatch" style={{ background: '#E6EFEA' }} />
+          <span className="swatch" style={{ background: '#A7F3D0' }} />
+          <span className="swatch" style={{ background: '#34D399' }} />
+          <span className="swatch" style={{ background: '#0F6B50' }} />
+          <span className="swatch" style={{ background: '#0B4F3B' }} />
           <span className="muted small">100%</span>
         </div>
       </div>
